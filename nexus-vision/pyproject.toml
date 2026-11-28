@@ -1,0 +1,85 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nexus-vision"
+version = "0.1.0"
+description = "Local-first, modular computer vision platform for Windows webcams."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12,<3.13"
+authors = [{ name = "NEXUS VISION contributors" }]
+classifiers = [
+    "Programming Language :: Python :: 3.12",
+    "Operating System :: Microsoft :: Windows :: Windows 10",
+    "Operating System :: Microsoft :: Windows :: Windows 11",
+    "Topic :: Scientific/Engineering :: Image Recognition",
+]
+# Lower bounds = versions verified in docs/DEPENDENCY_MATRIX.md.
+# Exact pins live in requirements/*.lock.txt.
+dependencies = [
+    "numpy>=2.0",
+    "opencv-python-headless>=4.10",
+    "onnxruntime>=1.20; sys_platform != 'win32'",
+    "onnxruntime-directml>=1.20; sys_platform == 'win32'",
+    "PySide6-Essentials>=6.8",
+    "pydantic>=2.8",
+    "psutil>=6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3",
+    "pytest-qt>=4.4",
+    "ruff>=0.6",
+    "mypy>=1.11",
+    "onnx>=1.17",
+]
+
+[project.scripts]
+nexus-vision = "nexus_vision.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+nexus_vision = ["resources/*.onnx", "resources/*.qss"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF", "N", "PL"]
+# PLC0415: heavy optional deps (cv2, onnxruntime, Qt) are imported lazily on purpose.
+ignore = ["PLR0913", "PLR2004", "PLR0911", "PLR0912", "PLR0915", "PLC0415", "PLW0108", "UP046"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/nexus_vision/ui/**" = ["N802"]  # Qt virtual overrides (paintEvent, closeEvent)
+"src/nexus_vision/ui/theme.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = "src"
+packages = ["nexus_vision"]
+
+[[tool.mypy.overrides]]
+module = ["cv2.*", "onnxruntime.*", "psutil.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["nexus_vision.ui.*"]
+# Qt signal/slot decorators are untyped in PySide6 stubs.
+disallow_untyped_decorators = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+qt_api = "pyside6"
+markers = [
+    "hardware: requires a physical camera (skipped by default; run with -m hardware)",
+]
+addopts = "-m 'not hardware'"

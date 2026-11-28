@@ -1,0 +1,37 @@
+name: nexus-vision release
+
+# Builds release artifacts for tags like nexus-vision-v0.1.0.
+# The Windows installer is added in Phase 12; for now the release carries the wheel and sdist.
+on:
+  push:
+    tags: ["nexus-vision-v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: nexus-vision
+    env:
+      QT_QPA_PLATFORM: offscreen
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify
+        run: |
+          pip install -r requirements/windows-py312.lock.txt
+          pip install -e . --no-deps
+          pytest
+      - name: Build
+        run: |
+          pip install build
+          python -m build
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: nexus-vision/dist/*
